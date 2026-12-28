@@ -6,6 +6,8 @@ interface Props {
   dates: string[];
 }
 import { isIsoDate } from '../lib/content';
+import { i18n } from '../lib/i18n';
+const { lang, t } = i18n(Astro.locals);
 const { dates } = Astro.props;
 const booked = new Set(dates);
 const params = Astro.url.searchParams;
@@ -21,7 +23,7 @@ const offset = params.has('m') ? Number(params.get('m')) || 0 : defaultOffset;
 
 function monthGrid(monthOffset: number) {
   const first = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
-  const label = first.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const label = first.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' });
   const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const cells: (string | null)[] = Array(first.getDay()).fill(null);
   for (let d = 1; d <= daysInMonth; d++) {
@@ -32,16 +34,16 @@ function monthGrid(monthOffset: number) {
 
 // One month at a time so nobody books next month by mistake.
 const months = [monthGrid(offset)];
-const weekdays = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const weekdays = t('Min Sen Sel Rab Kam Jum Sab', 'Sun Mon Tue Wed Thu Fri Sat').split(' ');
 const navClass = 'rounded-full px-3 py-1 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10';
 const keepDate = selected ? `&tanggal=${selected}` : '';
 ---
 
 <div id="kalender" class="mt-8 scroll-mt-24">
   <div class="mb-3 flex items-center justify-between">
-    <a href={`?m=${offset - 1}${keepDate}#kalender`} class={navClass} aria-label="Bulan sebelumnya">‹ Sebelumnya</a>
-    {offset !== 0 && <a href="?" class={navClass}>Hari ini</a>}
-    <a href={`?m=${offset + 1}${keepDate}#kalender`} class={navClass} aria-label="Bulan berikutnya">Berikutnya ›</a>
+    <a href={`?m=${offset - 1}${keepDate}#kalender`} class={navClass} aria-label={t('Bulan sebelumnya', 'Previous month')}>‹ {t('Sebelumnya', 'Previous')}</a>
+    {offset !== 0 && <a href="?" class={navClass}>{t('Hari ini', 'Today')}</a>}
+    <a href={`?m=${offset + 1}${keepDate}#kalender`} class={navClass} aria-label={t('Bulan berikutnya', 'Next month')}>{t('Berikutnya', 'Next')} ›</a>
   </div>
   <div>
     {months.map((m) => (
@@ -78,7 +80,7 @@ const keepDate = selected ? `&tanggal=${selected}` : '';
     ))}
   </div>
   <p class="mt-2 flex items-center gap-2 text-xs text-neutral-500">
-    <span class="inline-block h-3 w-3 rounded-full bg-[#FF3B30] dark:bg-[#C0F000]"></span> Sudah ada jadwal <span class="ml-3 inline-block h-3 w-3 rounded-full border-2 border-[#FF3B30] align-middle dark:border-[#C0F000]"></span> Hari ini · klik tanggal untuk detail
+    <span class="inline-block h-3 w-3 rounded-full bg-[#FF3B30] dark:bg-[#C0F000]"></span> {t('Sudah ada jadwal', 'Booked')} <span class="ml-3 inline-block h-3 w-3 rounded-full border-2 border-[#FF3B30] align-middle dark:border-[#C0F000]"></span> {t('Hari ini · klik tanggal untuk detail', 'Today · click a date for details')}
   </p>
 </div>
 

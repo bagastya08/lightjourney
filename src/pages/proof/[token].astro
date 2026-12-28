@@ -3,6 +3,9 @@ export const prerender = false;
 import Layout from '../../layouts/Layout.astro';
 import { supabaseAdmin } from '../../lib/supabase';
 import { driveDownload } from '../../lib/drive';
+import { i18n } from '../../lib/i18n';
+
+const { lang, t, href } = i18n(Astro.locals);
 
 const { token } = Astro.params;
 let project: any = null;
@@ -26,24 +29,24 @@ try {
 }
 ---
 
-<Layout title={project ? `Pilih Foto — ${project.name}` : 'Link tidak ditemukan'}>
+<Layout title={project ? `${t('Pilih Foto', 'Choose your photos')} — ${project.name}` : t('Link tidak ditemukan', 'Link not found')}>
   {!project ? (
-    <p class="mt-16 text-center text-neutral-500">Kode tidak ditemukan. <a href="/booking" class="underline">Coba lagi</a></p>
+    <p class="mt-16 text-center text-neutral-500">{t('Kode tidak ditemukan.', 'Code not found.')} <a href={href('/booking')} class="underline">{t('Coba lagi', 'Try again')}</a></p>
   ) : (
     <>
-      <h1 class="text-2xl font-bold">Halo, {project.name}</h1>
+      <h1 class="text-2xl font-bold">{t('Halo', 'Hello')}, {project.name}</h1>
       <p class="mt-1 text-neutral-600 dark:text-neutral-400">
-        Pilih maksimal <strong id="quota">{project.quota}</strong> foto ini di bawah untuk kami edit khusus (foto lain tetap dapat editing standar).
+        {t('Pilih maksimal', 'Choose up to')} <strong id="quota">{project.quota}</strong> {t('foto di bawah untuk kami edit khusus (foto lain tetap dapat editing standar).', 'photos below for special editing (the others still get standard editing).')}
       </p>
-      <p class="mt-1 text-sm text-neutral-500"><span id="count">{selectedIds.length}</span> / {project.quota} terpilih</p>
+      <p class="mt-1 text-sm text-neutral-500"><span id="count">{selectedIds.length}</span> / {project.quota} {t('terpilih', 'selected')}</p>
       {project.drive_url && (
         <a href={project.drive_url} target="_blank" rel="noopener" class="mt-3 inline-block border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">
-          Download semua di Google Drive
+          {t('Download semua di Google Drive', 'Download all from Google Drive')}
         </a>
       )}
       {project.raw_url && (
         <a href={project.raw_url} target="_blank" rel="noopener" class="ml-2 mt-3 inline-block border border-black/10 px-4 py-2 text-sm font-medium hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">
-          Download file mentahan
+          {t('Download file mentahan', 'Download raw files')}
         </a>
       )}
 
@@ -63,16 +66,17 @@ try {
         ))}
       </div>
 
-      {photosWithUrl.length === 0 && <p class="mt-8 text-neutral-500">Foto belum diupload, cek lagi nanti ya.</p>}
+      {photosWithUrl.length === 0 && <p class="mt-8 text-neutral-500">{t('Foto belum diupload, cek lagi nanti ya.', 'Your photos are not uploaded yet. Please check back later.')}</p>}
 
       <button id="submit" class="mt-8 w-full bg-neutral-900 px-6 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-40 dark:bg-white dark:text-black sm:w-auto">
-        Simpan Pilihan
+        {t('Simpan Pilihan', 'Save selection')}
       </button>
       <p id="status" class="mt-3 text-sm"></p>
     </>
   )}
 
-  <script is:inline define:vars={{ token }}>
+  <script is:inline define:vars={{ token, en: lang === 'en' }}>
+    const t = (id, english) => (en ? english : id);
     const grid = document.getElementById('grid');
     if (grid) {
       const quota = Number(grid.dataset.quota);
@@ -87,7 +91,7 @@ try {
           const checked = checkboxes.filter((c) => c.checked);
           if (checked.length > quota) {
             cb.checked = false;
-            alert(`Maksimal ${quota} foto ya.`);
+            alert(t(`Maksimal ${quota} foto ya.`, `You can choose up to ${quota} photos.`));
           }
           updateCount();
         });
@@ -97,13 +101,13 @@ try {
       document.getElementById('submit').addEventListener('click', async () => {
         const ids = checkboxes.filter((c) => c.checked).map((c) => c.value);
         const status = document.getElementById('status');
-        status.textContent = 'Menyimpan...';
+        status.textContent = t('Menyimpan...', 'Saving...');
         const res = await fetch(`/api/proof/${token}/select`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ photo_ids: ids })
         });
-        status.textContent = res.ok ? 'Pilihan tersimpan!' : 'Gagal menyimpan, coba lagi.';
+        status.textContent = res.ok ? t('Pilihan tersimpan!', 'Selection saved!') : t('Gagal menyimpan, coba lagi.', 'Could not save, please try again.');
         status.className = res.ok ? 'mt-3 text-sm text-green-600' : 'mt-3 text-sm text-red-600';
       });
     }

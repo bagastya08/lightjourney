@@ -1,4 +1,5 @@
 import { sanityRead, sanityFresh, urlFor } from './sanity';
+import type { Lang } from './i18n';
 
 export const DEFAULT_SETTINGS = {
   name: 'Bagastya',
@@ -14,6 +15,11 @@ export const DEFAULT_SETTINGS = {
 Dari situ lahir “LightJourney” — nama yang terinspirasi dari ide bahwa setiap karya adalah perjalanan cahaya: menangkap momen dan mengubahnya jadi cerita.
 
 Lewat LightJourney, tujuannya sederhana: membuat karya yang bermakna dan membantu mewujudkan visi kamu.`,
+  aboutEn: `Bagastya started out photographing and filming the small moments nearby, then moved on to weddings, events, products, and food & beverage.
+
+That is where “LightJourney” came from: a name inspired by the idea that every work is a journey of light, catching a moment and turning it into a story.
+
+The goal of LightJourney is simple: to make meaningful work and help bring your vision to life.`,
   whatsapp: '62895412230426',
   whatsappMessage: 'Halo Bagastya, saya tertarik untuk booking sesi foto/video.',
   instagram: 'https://www.instagram.com/journey.creativ4/',
@@ -95,8 +101,8 @@ export function whatsappLink(number: string, message: string) {
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 
-export function formatDateId(iso: string) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+export function formatDateId(iso: string, lang: Lang = 'id') {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 export const SESSION_TYPES: Record<string, string> = {
@@ -108,6 +114,7 @@ export const SESSION_TYPES: Record<string, string> = {
   video: 'Videography',
   other: 'Lainnya'
 };
+export const SESSION_TYPES_EN: Record<string, string> = { ...SESSION_TYPES, wisuda: 'Graduation', other: 'Other' };
 
 // "0812-345" -> "62812345" so wa.me links work with local-format numbers.
 export function normalizeWa(raw: string | null | undefined) {
