@@ -5,7 +5,7 @@ import { supabaseAdmin } from '../../lib/supabase';
 import { driveDownload } from '../../lib/drive';
 import { i18n } from '../../lib/i18n';
 
-const { lang, t, href } = i18n(Astro.locals);
+const { lang, t } = i18n(Astro.locals);
 
 const { token } = Astro.params;
 let project: any = null;
@@ -25,13 +25,13 @@ try {
     }));
   }
 } catch {
-  // DB down: fall through to the "kode tidak ditemukan" view.
+  // DB down: fall through to the "link tidak ditemukan" view.
 }
 ---
 
-<Layout title={project ? `${t('Pilih Foto', 'Choose your photos')} — ${project.name}` : t('Link tidak ditemukan', 'Link not found')}>
+<Layout unlisted title={project ? t('Pilih Foto — LightJourney', 'Choose your photos — LightJourney') : t('Link tidak ditemukan', 'Link not found')}>
   {!project ? (
-    <p class="mt-16 text-center text-neutral-500">{t('Kode tidak ditemukan.', 'Code not found.')} <a href={href('/booking')} class="underline">{t('Coba lagi', 'Try again')}</a></p>
+    <p class="mt-16 text-center text-neutral-500">{t('Link tidak ditemukan. Cek lagi link yang dikirim lewat WhatsApp.', 'Link not found. Please check the link sent to you on WhatsApp.')}</p>
   ) : (
     <>
       <h1 class="text-2xl font-bold">{t('Halo', 'Hello')}, {project.name}</h1>

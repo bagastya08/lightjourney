@@ -8,9 +8,11 @@ interface Props {
   description?: string;
   /** Lock this page to the dark theme (home hero is designed for dark only). */
   forceDark?: boolean;
+  /** Private page (client gallery): keep it out of search engines and out of Referer headers. */
+  unlisted?: boolean;
 }
 
-const { forceDark = false, title = 'LightJourney — Photographer & Videographer', description = 'Freelance photographer & videographer. Portrait, wedding, event, and product photography plus videography.' } = Astro.props;
+const { forceDark = false, unlisted = false, title = 'LightJourney — Photographer & Videographer', description = 'Freelance photographer & videographer. Portrait, wedding, event, and product photography plus videography.' } = Astro.props;
 const settings = await getSettings();
 const { lang, t, href } = i18n(Astro.locals);
 const waLink = whatsappLink(settings.whatsapp, t(settings.whatsappMessage, `Hi ${settings.name}, I'd like to book a photo/video session.`));
@@ -28,7 +30,9 @@ const igHandle = (settings.instagram || '').match(/instagram\.com\/([^/?#]+)/)?.
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {translated && !path.startsWith('/proof') && [['id', path], ['en', enUrl.split('?')[0]], ['x-default', path]].map(([l, u]) => <link rel="alternate" hreflang={l} href={base + u} />)}
+    {unlisted && <meta name="robots" content="noindex, nofollow, noarchive" />}
+    {unlisted && <meta name="referrer" content="no-referrer" />}
+    {translated && !unlisted && [['id', path], ['en', enUrl.split('?')[0]], ['x-default', path]].map(([l, u]) => <link rel="alternate" hreflang={l} href={base + u} />)}
     <link rel="icon" href="/favicon.svg" />
     <title>{title}</title>
     <meta name="description" content={description} />
@@ -111,7 +115,7 @@ const igHandle = (settings.instagram || '').match(/instagram\.com\/([^/?#]+)/)?.
     </footer>
 
     <!-- WhatsApp bubble; not on admin or private client galleries -->
-    {translated && !path.startsWith('/proof') && (
+    {translated && !unlisted && (
       <a href={waLink} target="_blank" rel="noopener" aria-label="Chat WhatsApp" class="fixed bottom-5 right-4 z-40 flex items-center gap-2.5 border border-white/20 bg-[#0b3d24]/70 px-4 py-2.5 text-sm font-medium tracking-wide text-white shadow-lg shadow-black/20 backdrop-blur-md transition-colors hover:bg-[#0b3d24]/90 sm:right-6">
         <svg viewBox="0 0 24 24" class="h-5 w-5 text-[#25D366]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3.5 20.5l1.2-4.2A8.6 8.6 0 1 1 8 19.4z"/><path d="M9 8.2c-.6 3.6 3.2 7.4 6.8 6.8l.3-1.8-2-1-1 .9c-1-.4-1.8-1.2-2.2-2.2l.9-1-1-2z" fill="currentColor" stroke="none"/></svg>
         WhatsApp

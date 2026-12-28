@@ -20,6 +20,8 @@ const selectedIds = new Set((selections ?? []).map((s) => s.photo_id));
 photosWithUrl = (photos ?? []).map((p) => ({ ...p, url: p.storage_path, selected: selectedIds.has(p.id) }));
 const pickedNames: string[] = photosWithUrl.filter((p) => p.selected).map((p) => p.filename);
 
+// Private gallery link: the only way in for the client, not listed anywhere on the site.
+const galleryLink = booking.token ? `${origin}/proof/${booking.token}` : '';
 const settings = await getSettings();
 const waNumber = normalizeWa(booking.whatsapp);
 const waMessage = [
@@ -31,8 +33,8 @@ const waMessage = [
   `*Jam:* ${booking.preferred_time ? booking.preferred_time.slice(0, 5) : 'menyusul'}`,
   booking.notes && `*Catatan:* ${booking.notes}`,
   '',
-  booking.token && `*Kode akses foto:* ${booking.token}`,
-  booking.token && `Setelah foto siap, buka ${origin}/foto lalu masukkan kode di atas.`,
+  galleryLink && `*Link foto kamu:* ${galleryLink}`,
+  galleryLink && 'Link ini khusus untuk kamu. Foto muncul di sana setelah siap.',
   booking.token && `Kamu bisa pilih maksimal ${booking.quota} foto untuk diedit khusus.`,
   '',
   `Terima kasih! — ${settings.name}`
@@ -52,13 +54,14 @@ const waHref = whatsappLink(waNumber, waMessage);
   {booking.notes && <p class="mt-2 text-sm">{booking.notes}</p>}
 
   <div class="mt-4 flex flex-wrap items-center gap-3 bg-neutral-100 p-4 dark:bg-white/5">
-    <span class="text-sm text-neutral-500">Kode akses client</span>
+    <span class="text-sm text-neutral-500">Link galeri client</span>
     {booking.token
-      ? <strong class="font-mono text-xl tracking-widest">{booking.token}</strong>
+      ? <a href={galleryLink} target="_blank" class="break-all font-bold underline">{galleryLink}</a>
       : <span class="text-sm text-red-600">Belum ada — jalankan SQL gen_access_code di Supabase</span>}
     <div class="ml-auto flex flex-wrap gap-2">
       <a href={waHref} target="_blank" rel="noopener" class="bg-[#25D366] px-4 py-1.5 text-sm font-semibold text-black hover:opacity-90">Kirim ke WhatsApp</a>
-      <button id="copy-code" data-link={waMessage} class="border border-black/10 px-4 py-1.5 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">Salin pesan</button>
+      {galleryLink && <button data-copy={galleryLink} class="border border-black/10 px-4 py-1.5 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">Salin link</button>}
+      <button data-copy={waMessage} class="border border-black/10 px-4 py-1.5 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10">Salin pesan</button>
     </div>
   </div>
   <details class="mt-2 text-sm">
@@ -69,7 +72,7 @@ const waHref = whatsappLink(waNumber, waMessage);
   <div class="mt-6 border border-black/10 p-4 dark:border-white/10">
     <form id="quota-form" class="flex flex-wrap items-end gap-3">
       <div class="min-w-0 flex-1">
-        <label class="mb-1 block text-sm font-medium">Nama project di halaman publik (kosong = tampil sebagai jenis sesi)</label>
+        <label class="mb-1 block text-sm font-medium">Nama project (tampil di pesan WhatsApp)</label>
         <input name="title" value={booking.title || ''} class="w-full border border-black/10 bg-transparent px-3 py-2 outline-none dark:border-white/15" />
       </div>
       <div>
@@ -102,7 +105,7 @@ const waHref = whatsappLink(waNumber, waMessage);
       </div>
       <button type="submit" class="bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white dark:bg-white dark:text-black">Simpan</button>
     </form>
-    <p class="mt-2 text-xs text-neutral-500">Kalau diisi, client melihat tombol "Download file mentahan" di halaman kodenya. Kosongkan lalu Simpan untuk menyembunyikan tombolnya (misalnya setelah file di Drive dihapus).</p>
+    <p class="mt-2 text-xs text-neutral-500">Kalau diisi, client melihat tombol "Download file mentahan" di halaman galerinya. Kosongkan lalu Simpan untuk menyembunyikan tombolnya (misalnya setelah file di Drive dihapus).</p>
     <p id="raw-status" class="mt-1 text-sm"></p>
   </div>
 
@@ -170,10 +173,10 @@ const waHref = whatsappLink(waNumber, waMessage);
       status.className = 'mt-1 text-sm text-red-600';
     });
 
-    document.getElementById('copy-code')?.addEventListener('click', (e) => {
-      navigator.clipboard.writeText(e.target.dataset.link);
-      e.target.textContent = 'tersalin!';
-    });
+    document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      b.textContent = 'Tersalin!';
+    }));
 
     document.getElementById('copy-picked')?.addEventListener('click', (e) => {
       navigator.clipboard.writeText(e.target.dataset.names);

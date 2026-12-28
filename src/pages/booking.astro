@@ -10,31 +10,20 @@ import { i18n } from '../lib/i18n';
 const { lang, t, href } = i18n(Astro.locals);
 const sessionTypes = lang === 'en' ? SESSION_TYPES_EN : SESSION_TYPES;
 
-// The access code is the booking's proof token; /proof/[token] does the lookup.
-const code = (Astro.url.searchParams.get('kode') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-if (code) return Astro.redirect(href(`/proof/${code}`));
-
-// Every non-cancelled booking. Untitled ones show their session type, never the
-// client's name; photos stay behind the access code. Never select token/whatsapp here.
-let projects: { id: string; title: string; preferred_date: string }[] = [];
+// Only the dates are public. Client galleries open from the private /proof/[token] link sent by the admin.
+let busyDates: string[] = [];
 try {
-  const { data } = await supabaseAdmin()
-    .from('bookings')
-    .select('id, title, session_type, preferred_date')
-    .neq('status', 'cancelled')
-    .order('preferred_date', { ascending: false });
-  projects = (data ?? []).map((b) => ({ ...b, title: b.title || sessionTypes[b.session_type] || 'Project' }));
+  const { data } = await supabaseAdmin().from('bookings').select('preferred_date').neq('status', 'cancelled');
+  busyDates = (data ?? []).map((b) => b.preferred_date);
 } catch {
   // Supabase belum dikonfigurasi — kalender jalan tanpa data booked.
 }
-const busyDates = projects.map((p) => p.preferred_date);
 
 const selected = Astro.url.searchParams.get('tanggal');
 const today = new Date().toLocaleDateString('sv-SE');
 const isValidDate = isIsoDate(selected);
 const isPast = isValidDate && selected! < today;
 const isBusy = isValidDate && busyDates.includes(selected!);
-const shown = isValidDate ? projects.filter((p) => p.preferred_date === selected) : projects;
 
 const settings = await getSettings();
 const ownerWa = normalizeWa(settings.whatsapp);
@@ -45,9 +34,9 @@ const isAdmin = isValidSession(Astro.cookies.get(ADMIN_COOKIE)?.value);
 ---
 
 <Layout title="Booking — Bagastya">
-  <p class="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500"><span class="text-accent">[</span> Booking & Project <span class="text-accent">]</span></p>
+  <p class="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500"><span class="text-accent">[</span> Booking <span class="text-accent">]</span></p>
   <h1 class="mt-2 font-bold tracking-tight text-5xl leading-none sm:text-6xl">Book a Session</h1>
-  <p class="mt-2 text-neutral-600 dark:text-neutral-400">{t('Klik tanggal untuk booking atau melihat project. Untuk melihat dan memilih foto, masukkan kode akses yang dikirim lewat WhatsApp.', 'Click a date to book or to see a project. To view and choose your photos, enter the access code sent to you on WhatsApp.')}</p>
+  <p class="mt-2 text-neutral-600 dark:text-neutral-400">{t('Pilih tanggal di kalender, isi detailnya, lalu kirim lewat WhatsApp.', 'Pick a date on the calendar, fill in the details, then send them on WhatsApp.')}</p>
 
   <BookedCalendar dates={busyDates} />
 
@@ -58,7 +47,7 @@ const isAdmin = isValidSession(Astro.cookies.get(ADMIN_COOKIE)?.value);
       <>
         <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p class="text-lg font-semibold capitalize">{dateLabel}</p>
-          <a href={href('/booking')} class="text-sm text-neutral-500 hover:text-accent">{t('Lihat semua project', 'See all projects')}</a>
+          <a href={href('/booking')} class="text-sm text-neutral-500 hover:text-accent">{t('Ganti tanggal', 'Change date')}</a>
         </div>
         {isBusy && <p class="mt-1 text-sm text-neutral-500">{t('Sudah ada jadwal di tanggal ini — tetap bisa ajukan, nanti dikonfirmasi lewat WhatsApp.', 'There is already a booking on this date. You can still send a request and we will confirm on WhatsApp.')}</p>}
         {isAdmin ? (
@@ -110,35 +99,6 @@ const isAdmin = isValidSession(Astro.cookies.get(ADMIN_COOKIE)?.value);
         )}
       </>
     )}
-  </section>
-
-  <!-- Projects (was /foto): photos open with the access code -->
-  <section class="mt-12">
-    <p class="text-xs font-medium uppercase tracking-[0.2em] text-neutral-500"><span class="text-accent">[</span> Project{isValidDate ? t(' di tanggal ini', 's on this date') : ''} <span class="text-accent">]</span></p>
-    <div class="mt-4 space-y-3">
-      {shown.map((p) => (
-        <details open={isValidDate} class="group border border-black/10 p-4 dark:border-white/10">
-          <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-            <a href={href(`/booking?tanggal=${p.preferred_date}#kalender`)} class="group/p block hover:text-accent">
-              <p class="font-semibold">{p.title}</p>
-              <p class="text-sm capitalize text-neutral-500">{formatDateId(p.preferred_date, lang)} <span class="opacity-0 transition-opacity group-hover/p:opacity-100">· {t('lihat di kalender', 'see on calendar')} →</span></p>
-            </a>
-            <span class="border border-black/10 px-4 py-1.5 text-sm font-medium group-open:border-accent group-open:bg-accent group-open:text-white dark:border-white/15">{t('Pilih Foto', 'Choose photos')}</span>
-          </summary>
-          <form method="get" action={href('/booking')} class="mt-4 flex gap-2">
-            <input required name="kode" autocomplete="off" placeholder={t('Kode akses', 'Access code')} aria-label={`${t('Kode akses', 'Access code')} ${p.title}`} class="min-w-0 flex-1 border border-black/10 bg-transparent px-4 py-2.5 text-center font-mono uppercase tracking-widest outline-none focus:border-accent dark:border-white/15" />
-            <button type="submit" class="bg-neutral-900 px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90 dark:bg-white dark:text-black">{t('Buka', 'Open')}</button>
-          </form>
-        </details>
-      ))}
-      {shown.length === 0 && <p class="text-sm text-neutral-500">{isValidDate ? t('Belum ada project di tanggal ini.', 'No projects on this date yet.') : t('Belum ada project.', 'No projects yet.')}</p>}
-      {!isValidDate && (
-        <form method="get" action={href('/booking')} class="flex max-w-md gap-2 pt-4">
-          <input required name="kode" autocomplete="off" placeholder={t('Punya kode akses?', 'Have an access code?')} aria-label={t('Kode akses', 'Access code')} class="min-w-0 flex-1 border border-black/10 bg-transparent px-4 py-2.5 text-center font-mono uppercase tracking-widest outline-none focus:border-accent dark:border-white/15" />
-          <button type="submit" class="bg-neutral-900 px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90 dark:bg-white dark:text-black">{t('Buka', 'Open')}</button>
-        </form>
-      )}
-    </div>
   </section>
 
   <script is:inline define:vars={{ ownerWa, dateLabel, sessionTypes, en: lang === 'en' }}>
