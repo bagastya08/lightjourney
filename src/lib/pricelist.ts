@@ -3,7 +3,7 @@ export const PRICELIST = [
   {
     title: 'Wisuda', titleEn: 'Graduation',
     packages: [
-      { name: 'Wisuda (2 jam)', nameEn: 'Graduation (2 hours)', price: 800000, detail: '20 foto edit', detailEn: '20 edited photos' }
+      { name: 'Wisuda (1 jam)', nameEn: 'Graduation (1 hour)', price: 800000, detail: 'Sesi 1 jam · Tambah jam: + Rp 400.000 per jam', detailEn: '1-hour session · Extra hours: + Rp 400,000 per hour' }
     ]
   },
   {
